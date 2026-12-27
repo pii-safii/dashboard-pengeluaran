@@ -42,7 +42,7 @@ export default function TransactionForm({ onAdd }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+      className="rounded-2xl border border-slate-200 p-9 bg-white shadow-sm"
     >
       <h2 className="mb-4 text-base font-semibold text-slate-900">
         Tambah Transaksi
@@ -137,7 +137,7 @@ export default function TransactionForm({ onAdd }) {
         <button
           type="submit"
           disabled={submitting}
-          className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
+          className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-green-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-500 disabled:opacity-60"
         >
           <PlusCircle className="h-4 w-4" />
           {submitting ? 'Menyimpan...' : 'Simpan Transaksi'}

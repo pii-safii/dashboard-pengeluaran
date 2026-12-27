@@ -3,6 +3,9 @@ import { supabase } from './lib/supabase'
 import SummaryCards from './components/SummaryCards'
 import TransactionForm from './components/TransactionForm'
 import TransactionList from './components/TransactionList'
+import ExpenseChart from './components/ExpenseChart'
+import Header from './components/Header'
+import Footer from './components/Footer'
 
 export default function App() {
   const [transactions, setTransactions] = useState([])
@@ -57,44 +60,40 @@ export default function App() {
     setTransactions((prev) => prev.filter((t) => t.id !== id))
   }
 
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="mx-auto max-w-5xl px-4 py-8">
-        <header className="mb-8">
-          <h1 className="text-2xl font-bold tracking-tight">
-            Dashboard Pengeluaran Pribadi
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Pantau arus kas harianmu, tersimpan otomatis di Supabase.
-          </p>
-        </header>
+ return (
+  <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <Header totalCount={transactions.length} />
 
-        {error && (
-          <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-            Error: {error}
-          </div>
-        )}
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+      {error && (
+        <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          Error: {error}
+        </div>
+      )}
 
-        {loading ? (
-          <p className="text-sm text-slate-500">Memuat data...</p>
-        ) : (
-          <div className="space-y-6">
-            <SummaryCards transactions={transactions} />
+      {loading ? (
+        <p className="text-sm text-slate-500">Memuat data...</p>
+      ) : (
+        <div className="space-y-6">
+          <SummaryCards transactions={transactions} />
+          <ExpenseChart transactions={transactions} />
 
-            <div className="grid gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-5">
-                <TransactionForm onAdd={handleAddTransaction} />
-              </div>
-              <div className="lg:col-span-7">
-                <TransactionList
-                  transactions={transactions}
-                  onDelete={handleDeleteTransaction}
-                />
-              </div>
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div id="form-transaksi" className="lg:col-span-5">
+              <TransactionForm onAdd={handleAddTransaction} />
+            </div>
+            <div className="lg:col-span-7 max-h-[420px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-100">
+              <TransactionList
+                transactions={transactions}
+                onDelete={handleDeleteTransaction}
+              />
             </div>
           </div>
-        )}
-      </div>
-    </div>
-  )
+        </div>
+      )}
+    </main>
+
+    <Footer />
+  </div>
+)
 }
