@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { PlusCircle } from 'lucide-react'
+import { PlusCircle,X} from 'lucide-react'
 
 const CATEGORIES = {
   income: ['Gaji', 'Uang Saku', 'Freelance', 'Bonus', 'Lainnya'],
   expense: ['Makan', 'Transport', 'Belanja', 'Tagihan', 'Langganan', 'Lainnya'],
 }
-
-export default function TransactionForm({ onAdd }) {
+export default function TransactionForm({ onAdd, onClose }) {
   const [type, setType] = useState('expense')
   const [amount, setAmount] = useState('')
   const [category, setCategory] = useState('Makan')
@@ -44,9 +43,21 @@ export default function TransactionForm({ onAdd }) {
       onSubmit={handleSubmit}
       className="rounded-2xl border border-slate-200 p-9 bg-white shadow-sm"
     >
-      <h2 className="mb-4 text-base font-semibold text-slate-900">
-        Tambah Transaksi
-      </h2>
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-base font-semibold text-slate-900">
+          Tambah Transaksi
+        </h2>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            title="Tutup"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
 
       <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
         <button

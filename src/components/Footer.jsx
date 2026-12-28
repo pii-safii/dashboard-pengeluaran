@@ -22,10 +22,10 @@ export default function Footer() {
 
         {/* Tengah: Tech Stack */}
         <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500">
-          {['React', 'Tailwind', 'Recharts', 'Supabase'].map((tech) => (
+          {['React', 'Tailwind', 'Neon'].map((tech) => (
             <span
               key={tech}
-              className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600"
+              className="rounded-md bg-green-100 px-2 py-0.5 text-slate-600"
             >
               {tech}
             </span>
