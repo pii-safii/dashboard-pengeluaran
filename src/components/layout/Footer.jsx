@@ -16,17 +16,19 @@ export default function Footer() {
             <Wallet className="h-3.5 w-3.5" />
           </div>
           <p className="text-xs text-slate-500">
-            © {year} <span className="font-semibold text-slate-700">DompetKu</span> — Dashboard Pengeluaran Pribadi by safii. All rights reserved.
+            © {year} <span className="font-semibold text-slate-700">DompetKu</span> — Powered by safii. All rights reserved.
           </p>
         </div>
 
         {/* Tengah: Tech Stack */}
         <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500">
+          <p>Built With:</p>
           {['React', 'Tailwind', 'Neon'].map((tech) => (
             <span
               key={tech}
-              className="rounded-md bg-green-100 px-2 py-0.5 text-slate-600"
+              className="inline-flex items-center gap-1.5 rounded-md bg-emerald-100 border border-emerald-200 px-2 py-0.5 text-slate-600"
             >
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
               {tech}
             </span>
           ))}

@@ -1,4 +1,4 @@
-import { ArrowUpRight, Wallet, PlusIcon } from 'lucide-react'
+import {Wallet, PlusIcon } from 'lucide-react'
 
 export default function Header({ totalCount = 0, onOpenForm }) {
   const today = new Date().toLocaleDateString('id-ID', {

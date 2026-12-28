@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import Header from './components/Header'
-import Footer from './components/Footer'
-import SummaryCards from './components/SummaryCards'
-import ExpenseChart from './components/ExpenseChart'
-import TransactionForm from './components/TransactionForm'
-import TransactionList from './components/TransactionList'
+import Header from './components/layout/Header'
+import Footer from './components/layout/Footer'
+import SummaryCards from './components/dashboard/SummaryCards'
+import ExpenseChart from './components/dashboard/ExpenseChart'
+import TransactionForm from './components/transaction/TransactionForm'
+import TransactionList from './components/transaction/TransactionList'
 
 // Pastikan format date selalu YYYY-MM-DD dan amount bertipe number
 function normalizeTx(tx) {
@@ -23,18 +23,42 @@ export default function App() {
 
   useEffect(() => {
     function handleKeyDown(e) {
-      if (e.key === 'Escape') setIsFormOpen(false)
-    }
-    if (isFormOpen) window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    if (e.key === 'Escape') setIsFormOpen(false)
+  }
+  if (isFormOpen) {
+    window.addEventListener('keydown', handleKeyDown)
+    document.body.style.overflow = 'hidden' // 🔒 kunci scroll halaman belakang
+  }
+  return () => {
+    window.removeEventListener('keydown', handleKeyDown)
+    document.body.style.overflow = '' // 🔓 kembalikan saat modal ditutup
+  }
   }, [isFormOpen])
 
   useEffect(() => {
     fetchTransactions()
+
+    // Sinkronisasi otomatis setiap 5 detik
+    const interval = setInterval(() => {
+      fetchTransactions({ silent: true })
+    }, 5000)
+
+    // Langsung sinkron saat pindah balik ke tab/jendela ini
+    function handleVisibility() {
+      if (document.visibilityState === 'visible') {
+        fetchTransactions({ silent: true })
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
   }, [])
 
-  async function fetchTransactions() {
-    setLoading(true)
+  async function fetchTransactions({ silent = false } = {}) {
+    if (!silent) setLoading(true)
     try {
       const res = await fetch('/api/transactions')
       const data = await res.json()
@@ -42,9 +66,9 @@ export default function App() {
       setTransactions(data.map(normalizeTx))
       setError(null)
     } catch (err) {
-      setError(err.message)
+      if (!silent) setError(err.message)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }
 
@@ -108,22 +132,22 @@ export default function App() {
 
       <Footer />
       {/* Popup / Modal Tambah Transaksi */}
-        {isFormOpen && (
+      {isFormOpen && (
+        <div
+          onClick={() => setIsFormOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm"
+        >
           <div
-            onClick={() => setIsFormOpen(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md"
           >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md"
-            >
-              <TransactionForm
-                onAdd={handleAddTransaction}
-                onClose={() => setIsFormOpen(false)}
-              />
-            </div>
+            <TransactionForm
+              onAdd={handleAddTransaction}
+              onClose={() => setIsFormOpen(false)}
+            />
           </div>
-        )}
+        </div>
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { ArrowDownLeft, ArrowUpRight, Wallet } from 'lucide-react'
-import { formatRupiah } from '../utils/format'
+import { formatRupiah } from '../../utils/format'
 
 export default function SummaryCards({ transactions }) {
   const totalIncome = transactions
