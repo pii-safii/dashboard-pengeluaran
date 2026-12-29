@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Header from './components/layout/Header'
 import Footer from './components/layout/Footer'
+import AuthPage from './components/pages/AuthPage'
 import SummaryCards from './components/dashboard/SummaryCards'
 import ExpenseChart from './components/dashboard/ExpenseChart'
 import TransactionForm from './components/transaction/TransactionForm'
 import TransactionList from './components/transaction/TransactionList'
+import ProfileModal from './components/profile/ProfileModal'
 
-// Pastikan format date selalu YYYY-MM-DD dan amount bertipe number
+const TOKEN_KEY = 'dompetku_token'
+const USER_KEY = 'dompetku_user'
+
 function normalizeTx(tx) {
   return {
     ...tx,
@@ -16,34 +20,74 @@ function normalizeTx(tx) {
 }
 
 export default function App() {
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY))
+  const [user, setUser] = useState(() => {
+    const saved = localStorage.getItem(USER_KEY)
+    return saved ? JSON.parse(saved) : null
+  })
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
+  const [isProfileOpen, setIsProfileOpen] = useState(false)
 
-  useEffect(() => {
-    function handleKeyDown(e) {
-    if (e.key === 'Escape') setIsFormOpen(false)
-  }
-  if (isFormOpen) {
-    window.addEventListener('keydown', handleKeyDown)
-    document.body.style.overflow = 'hidden' // 🔒 kunci scroll halaman belakang
-  }
-  return () => {
-    window.removeEventListener('keydown', handleKeyDown)
-    document.body.style.overflow = '' // 🔓 kembalikan saat modal ditutup
-  }
-  }, [isFormOpen])
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(USER_KEY)
+    setToken(null)
+    setUser(null)
+    setTransactions([])
+    setIsFormOpen(false)
+    setIsProfileOpen(false) // <-- tambahkan baris ini
+    setError(null)
+  }, [])
 
+  function handleAuthSuccess({ token: newToken, user: newUser }) {
+    localStorage.setItem(TOKEN_KEY, newToken)
+    localStorage.setItem(USER_KEY, JSON.stringify(newUser))
+    setToken(newToken)
+    setUser(newUser)
+    setError(null)
+  }
+
+  const fetchTransactions = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!token) return
+      if (!silent) setLoading(true)
+      try {
+        const res = await fetch('/api/transactions', {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (res.status === 401) {
+          handleLogout()
+          return
+        }
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || 'Gagal memuat data')
+        setTransactions(data.map(normalizeTx))
+        setError(null)
+      } catch (err) {
+        if (!silent) setError(err.message)
+      } finally {
+        if (!silent) setLoading(false)
+      }
+    },
+    [token, handleLogout]
+  )
+
+  // Ambil data & auto-sync saat sudah login
   useEffect(() => {
+    if (!token) {
+      setLoading(false)
+      return
+    }
+
     fetchTransactions()
 
-    // Sinkronisasi otomatis setiap 5 detik
     const interval = setInterval(() => {
       fetchTransactions({ silent: true })
     }, 5000)
 
-    // Langsung sinkron saat pindah balik ke tab/jendela ini
     function handleVisibility() {
       if (document.visibilityState === 'visible') {
         fetchTransactions({ silent: true })
@@ -55,30 +99,37 @@ export default function App() {
       clearInterval(interval)
       document.removeEventListener('visibilitychange', handleVisibility)
     }
-  }, [])
+  }, [token, fetchTransactions])
 
-  async function fetchTransactions({ silent = false } = {}) {
-    if (!silent) setLoading(true)
-    try {
-      const res = await fetch('/api/transactions')
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Gagal memuat data')
-      setTransactions(data.map(normalizeTx))
-      setError(null)
-    } catch (err) {
-      if (!silent) setError(err.message)
-    } finally {
-      if (!silent) setLoading(false)
+  // Tutup popup dengan Escape & kunci scroll belakang
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') setIsFormOpen(false)
     }
-  }
+    if (isFormOpen) {
+      window.addEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = 'hidden'
+    }
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = ''
+    }
+  }, [isFormOpen])
 
   async function handleAddTransaction(newTx) {
     try {
       const res = await fetch('/api/transactions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify(newTx),
       })
+      if (res.status === 401) {
+        handleLogout()
+        return false
+      }
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Gagal menyimpan transaksi')
       setTransactions((prev) => [normalizeTx(data), ...prev])
@@ -94,7 +145,12 @@ export default function App() {
     try {
       const res = await fetch(`/api/transactions/${id}`, {
         method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
       })
+      if (res.status === 401) {
+        handleLogout()
+        return
+      }
       if (!res.ok) throw new Error('Gagal menghapus transaksi')
       setTransactions((prev) => prev.filter((t) => t.id !== id))
       setError(null)
@@ -103,11 +159,18 @@ export default function App() {
     }
   }
 
+  // Jika belum login, tampilkan halaman Masuk / Daftar
+  if (!token || !user) {
+    return <AuthPage onAuthSuccess={handleAuthSuccess} />
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <Header
         totalCount={transactions.length}
+        user={user}
         onOpenForm={() => setIsFormOpen(true)}
+        onOpenProfile={() => setIsProfileOpen(true)}
       />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
@@ -116,22 +179,23 @@ export default function App() {
             Error: {error}
           </div>
         )}
+
         {loading ? (
-    <p className="text-sm text-slate-500">Memuat data...</p>
-  ) : (
-    <div className="space-y-6">
-      <SummaryCards transactions={transactions} />
-      <ExpenseChart transactions={transactions} />
-      <TransactionList
-        transactions={transactions}
-        onDelete={handleDeleteTransaction}
-      />
-    </div>
-  )}
-</main>
+          <p className="text-sm text-slate-500">Memuat data...</p>
+        ) : (
+          <div className="space-y-6">
+            <SummaryCards transactions={transactions} />
+            <ExpenseChart transactions={transactions} />
+            <TransactionList
+              transactions={transactions}
+              onDelete={handleDeleteTransaction}
+            />
+          </div>
+        )}
+      </main>
 
       <Footer />
-      {/* Popup / Modal Tambah Transaksi */}
+
       {isFormOpen && (
         <div
           onClick={() => setIsFormOpen(false)}
@@ -147,6 +211,15 @@ export default function App() {
             />
           </div>
         </div>
+      )}
+      {isProfileOpen && (
+        <ProfileModal
+          user={user}
+          token={token}
+          onClose={() => setIsProfileOpen(false)}
+          onProfileUpdated={handleAuthSuccess}
+          onLogout={handleLogout}
+        />
       )}
     </div>
   )
