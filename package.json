@@ -12,6 +12,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "@neon/config": "^1.20.0",
     "@neon/env": "^2.2.1",
     "@neondatabase/serverless": "^1.2.2",
@@ -27,6 +29,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@eslint/js": "^10.0.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

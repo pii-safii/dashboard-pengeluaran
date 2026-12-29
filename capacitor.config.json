@@ -1,0 +1,9 @@
+{
+  "appId": "com.dompetku.app",
+  "appName": "DompetKu",
+  "webDir": "dist",
+  "server": {
+    "url": "https://dashboard-pengeluaran-beta.vercel.app",
+    "cleartext": true
+  }
+}
