@@ -7,6 +7,7 @@ import ExpenseChart from './components/dashboard/ExpenseChart'
 import TransactionForm from './components/transaction/TransactionForm'
 import TransactionList from './components/transaction/TransactionList'
 import ProfileModal from './components/profile/ProfileModal'
+import SplashScreen from './components/SplashScreen'
 
 const TOKEN_KEY = 'dompetku_token'
 const USER_KEY = 'dompetku_user'
@@ -31,6 +32,18 @@ export default function App() {
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
 
+  // State untuk SplashScreen
+  const [showSplash, setShowSplash] = useState(true)
+  const [minTimeDone, setMinTimeDone] = useState(false)
+
+  // Timer minimal 2 detik agar animasi splash sempat terlihat
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setMinTimeDone(true)
+    }, 2000)
+    return () => clearTimeout(timer)
+  }, [])
+
   const handleLogout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_KEY)
@@ -38,7 +51,7 @@ export default function App() {
     setUser(null)
     setTransactions([])
     setIsFormOpen(false)
-    setIsProfileOpen(false) // <-- tambahkan baris ini
+    setIsProfileOpen(false)
     setError(null)
   }, [])
 
@@ -159,68 +172,80 @@ export default function App() {
     }
   }
 
-  // Jika belum login, tampilkan halaman Masuk / Daftar
-  if (!token || !user) {
-    return <AuthPage onAuthSuccess={handleAuthSuccess} />
-  }
+  // Splash siap ditutup jika timer minimal 2 detik selesai DAN data sudah beres dimuat
+  const isSplashReady = minTimeDone && !loading
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <Header
-        totalCount={transactions.length}
-        user={user}
-        onOpenForm={() => setIsFormOpen(true)}
-        onOpenProfile={() => setIsProfileOpen(true)}
-      />
-
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-        {error && (
-          <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-            Error: {error}
-          </div>
-        )}
-
-        {loading ? (
-          <p className="text-sm text-slate-500">Memuat data...</p>
-        ) : (
-          <div className="space-y-6">
-            <SummaryCards transactions={transactions} />
-            <ExpenseChart transactions={transactions} />
-            <TransactionList
-              transactions={transactions}
-              onDelete={handleDeleteTransaction}
-            />
-          </div>
-        )}
-      </main>
-
-      <Footer />
-
-      {isFormOpen && (
-        <div
-          onClick={() => setIsFormOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md"
-          >
-            <TransactionForm
-              onAdd={handleAddTransaction}
-              onClose={() => setIsFormOpen(false)}
-            />
-          </div>
-        </div>
-      )}
-      {isProfileOpen && (
-        <ProfileModal
-          user={user}
-          token={token}
-          onClose={() => setIsProfileOpen(false)}
-          onProfileUpdated={handleAuthSuccess}
-          onLogout={handleLogout}
+    <>
+      {showSplash && (
+        <SplashScreen
+          isReady={isSplashReady}
+          onFinish={() => setShowSplash(false)}
         />
       )}
-    </div>
+
+      {!token || !user ? (
+        <AuthPage onAuthSuccess={handleAuthSuccess} />
+      ) : (
+        <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+          <Header
+            totalCount={transactions.length}
+            user={user}
+            onOpenForm={() => setIsFormOpen(true)}
+            onOpenProfile={() => setIsProfileOpen(true)}
+          />
+
+          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+            {error && (
+              <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                Error: {error}
+              </div>
+            )}
+
+            {loading ? (
+              <p className="text-sm text-slate-500">Memuat data...</p>
+            ) : (
+              <div className="space-y-6">
+                <SummaryCards transactions={transactions} />
+                <ExpenseChart transactions={transactions} />
+                <TransactionList
+                  transactions={transactions}
+                  onDelete={handleDeleteTransaction}
+                />
+              </div>
+            )}
+          </main>
+
+          <Footer />
+
+          {isFormOpen && (
+            <div
+              onClick={() => setIsFormOpen(false)}
+              className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-md"
+              >
+                <TransactionForm
+                  onAdd={handleAddTransaction}
+                  onClose={() => setIsFormOpen(false)}
+                />
+              </div>
+            </div>
+          )}
+
+          {isProfileOpen && (
+            <ProfileModal
+              user={user}
+              token={token}
+              onClose={() => setIsProfileOpen(false)}
+              onProfileUpdated={handleAuthSuccess}
+              onLogout={handleLogout}
+            />
+          )}
+        </div>
+      )}
+    </>
   )
 }
