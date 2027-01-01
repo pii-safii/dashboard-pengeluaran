@@ -7,7 +7,7 @@ import SummaryCards from './components/dashboard/SummaryCards'
 import ExpenseChart from './components/dashboard/ExpenseChart'
 import TransactionForm from './components/transaction/TransactionForm'
 import TransactionList from './components/transaction/TransactionList'
-import ProfileModal from './components/profile/ProfileModal'
+import ProfilePage from './pages/ProfilePage'
 import SplashScreen from './components/ui/SplashScreen'
 
 const TOKEN_KEY = 'dompetku_token'
@@ -32,7 +32,7 @@ export default function App() {
   const [error, setError] = useState(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
-  // Tab aktif khusus tampilan mobile ('home' | 'chart' | 'history')
+  // Tab aktif khusus tampilan mobile ('home' | 'chart' | 'history' | 'profile')
   const [mobileTab, setMobileTab] = useState('home')
 
   // State untuk SplashScreen
@@ -55,6 +55,7 @@ export default function App() {
     setTransactions([])
     setIsFormOpen(false)
     setIsProfileOpen(false)
+    setMobileTab('home')
     setError(null)
   }, [])
 
@@ -190,22 +191,38 @@ export default function App() {
       {!token || !user ? (
         <AuthPage onAuthSuccess={handleAuthSuccess} />
       ) : (
-        <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+        <div className="neu-screen flex min-h-screen flex-col text-slate-900 transition-colors dark:text-slate-100">
           <Header
             totalCount={transactions.length}
             user={user}
             onOpenForm={() => setIsFormOpen(true)}
-            onOpenProfile={() => setIsProfileOpen(true)}
+            onOpenProfile={() => {
+              setIsProfileOpen(true)
+              setMobileTab('profile')
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
           />
 
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 pb-24 md:py-8 md:pb-8">
+          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 pb-28 md:py-8 md:pb-8">
             {error && (
               <div className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/60 dark:text-rose-300">
                 Error: {error}
               </div>
             )}
 
-            {loading ? (
+            {isProfileOpen ? (
+              <ProfilePage
+                user={user}
+                token={token}
+                totalCount={transactions.length}
+                onBack={() => {
+                  setIsProfileOpen(false)
+                  setMobileTab('home')
+                }}
+                onProfileUpdated={handleAuthSuccess}
+                onLogout={handleLogout}
+              />
+            ) : loading ? (
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 Memuat data...
               </p>
@@ -225,15 +242,6 @@ export default function App() {
                 <div className="space-y-4 md:hidden">
                   {mobileTab === 'home' && (
                     <>
-                      <div className="flex items-center justify-between px-0.5">
-                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                          Ringkasan Keuangan
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/60 dark:text-emerald-300">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          {transactions.length} transaksi
-                        </span>
-                      </div>
                       <SummaryCards transactions={transactions} />
                       <TransactionList
                         transactions={transactions.slice(0, 5)}
@@ -264,16 +272,16 @@ export default function App() {
             activeTab={mobileTab}
             onSelectTab={(tab) => {
               setMobileTab(tab)
+              setIsProfileOpen(tab === 'profile')
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
             onOpenForm={() => setIsFormOpen(true)}
-            onOpenProfile={() => setIsProfileOpen(true)}
           />
 
           {isFormOpen && (
             <div
               onClick={() => setIsFormOpen(false)}
-              className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4 dark:bg-black/65"
+              className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/35 p-0 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-black/60"
             >
               <div
                 onClick={(e) => e.stopPropagation()}
@@ -285,16 +293,6 @@ export default function App() {
                 />
               </div>
             </div>
-          )}
-
-          {isProfileOpen && (
-            <ProfileModal
-              user={user}
-              token={token}
-              onClose={() => setIsProfileOpen(false)}
-              onProfileUpdated={handleAuthSuccess}
-              onLogout={handleLogout}
-            />
           )}
         </div>
       )}

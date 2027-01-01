@@ -1,11 +1,14 @@
 import { useState } from 'react'
-import { LogIn, UserPlus, Wallet } from 'lucide-react'
+import { Eye, EyeOff, Lock, Mail, Moon, Sun, User, Wallet } from 'lucide-react'
+import { useTheme } from '../context/ThemeContext'
 
 export default function AuthPage({ onAuthSuccess }) {
+  const { isDark, toggleTheme } = useTheme()
   const [mode, setMode] = useState('login') // 'login' | 'register'
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -43,116 +46,150 @@ export default function AuthPage({ onAuthSuccess }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-12 text-slate-900 dark:text-slate-100">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm sm:p-8">
-        {/* Brand */}
-        <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm">
-            <Wallet className="h-6 w-6" />
+    <div className="neu-screen relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-12 pt-[calc(env(safe-area-inset-top)+2rem)] text-slate-900 transition-colors dark:text-slate-100">
+      {/* Glow halus biru selaras SplashScreen */}
+      <div className="pointer-events-none absolute -top-28 -left-24 h-72 w-72 rounded-full bg-blue-500/15 blur-3xl dark:bg-blue-600/20" />
+      <div className="pointer-events-none absolute -right-24 -bottom-28 h-72 w-72 rounded-full bg-yellow-400/10 blur-3xl dark:bg-blue-900/30" />
+
+      {/* Toggle tema pojok kanan atas */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={isDark ? 'Ganti ke Light Mode' : 'Ganti ke Dark Mode'}
+        title={isDark ? 'Light Mode' : 'Dark Mode'}
+        className="neu-badge absolute top-[calc(env(safe-area-inset-top)+1.25rem)] right-5 flex h-10 w-10 items-center justify-center rounded-full text-blue-700 transition active:scale-95 dark:text-yellow-400"
+      >
+        {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      </button>
+
+      {/* Kartu Utama Neumorphism */}
+      <div className="neu-card relative z-10 w-full max-w-[360px] rounded-[34px] px-7 py-9 sm:px-8 sm:py-10">
+        {/* Logo Bulat Timbul */}
+        <div className="flex flex-col items-center text-center">
+          <div className="neu-badge relative mb-5 flex h-[86px] w-[86px] items-center justify-center rounded-full p-1.5">
+            <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-blue-600 via-blue-700 to-blue-900 text-white shadow-inner">
+              <Wallet className="h-9 w-9" strokeWidth={2} />
+            </div>
+            <span className="absolute right-1.5 bottom-1.5 h-3.5 w-3.5 rounded-full bg-yellow-400 ring-2 ring-[#e7eef6] dark:ring-[#0c172b]" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight">DompetKu</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            DompetKu
+          </h1>
+          <p className="mt-1 text-xs font-medium tracking-wide text-blue-700/80 dark:text-blue-200/80">
             {mode === 'login'
-              ? 'Masuk untuk melihat catatan keuanganmu.'
-              : 'Buat akun baru agar datamu tersimpan pribadi.'}
+              ? 'Catat keuanganmu dengan mudah!'
+              : 'Buat akun baru untuk mulai mencatat.'}
           </p>
         </div>
 
-        {/* Tab Login / Daftar */}
-        <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
-          <button
-            type="button"
-            onClick={() => switchMode('login')}
-            className={`rounded-lg py-2 text-sm font-medium transition ${
-              mode === 'login'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'
-            }`}
-          >
-            Masuk
-          </button>
-          <button
-            type="button"
-            onClick={() => switchMode('register')}
-            className={`rounded-lg py-2 text-sm font-medium transition ${
-              mode === 'register'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'
-            }`}
-          >
-            Daftar
-          </button>
-        </div>
-
         {error && (
-          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
+          <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-center text-xs font-medium text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/60 dark:text-rose-300">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="mt-7 space-y-4">
           {mode === 'register' && (
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-                Nama
-              </label>
+            <div className="neu-inset flex items-center gap-3 rounded-full px-5 py-3.5 transition focus-within:ring-2 focus-within:ring-blue-500/40">
+              <User className="h-4 w-4 shrink-0 text-blue-700/70 dark:text-blue-300/70" />
               <input
                 type="text"
                 required
                 placeholder="Nama lengkap"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                className="w-full bg-transparent text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
               />
             </div>
           )}
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-              Email
-            </label>
+          <div className="neu-inset flex items-center gap-3 rounded-full px-5 py-3.5 transition focus-within:ring-2 focus-within:ring-blue-500/40">
+            <Mail className="h-4 w-4 shrink-0 text-blue-700/70 dark:text-blue-300/70" />
             <input
               type="email"
               required
-              placeholder="nama@email.com"
+              autoComplete="email"
+              placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+              className="w-full bg-transparent text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
             />
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-              Password
-            </label>
+          <div className="neu-inset flex items-center gap-3 rounded-full px-5 py-3.5 transition focus-within:ring-2 focus-within:ring-blue-500/40">
+            <Lock className="h-4 w-4 shrink-0 text-blue-700/70 dark:text-blue-300/70" />
             <input
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               required
               minLength={6}
-              placeholder="Minimal 6 karakter"
+              autoComplete={
+                mode === 'login' ? 'current-password' : 'new-password'
+              }
+              placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+              className="w-full bg-transparent text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={
+                showPassword ? 'Sembunyikan password' : 'Lihat password'
+              }
+              className="shrink-0 text-slate-400 transition hover:text-blue-700 dark:text-slate-500 dark:hover:text-blue-300"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+            </button>
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
+            className="neu-btn-primary mt-2 flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold tracking-wide text-white transition active:scale-[0.98] disabled:opacity-65"
           >
-            {mode === 'login' ? (
-              <LogIn className="h-4 w-4" />
-            ) : (
-              <UserPlus className="h-4 w-4" />
+            {submitting && (
+              <span className="h-2 w-2 animate-bounce rounded-full bg-yellow-400" />
             )}
-            {submitting
-              ? 'Memproses...'
-              : mode === 'login'
-                ? 'Masuk'
-                : 'Buat Akun'}
+            <span>
+              {submitting
+                ? 'Memproses...'
+                : mode === 'login'
+                  ? 'Login'
+                  : 'Daftar Akun'}
+            </span>
           </button>
         </form>
+
+        <p className="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
+          {mode === 'login' ? (
+            <>
+              Belum punya akun?{' '}
+              <button
+                type="button"
+                onClick={() => switchMode('register')}
+                className="font-semibold text-blue-700 transition hover:underline dark:text-blue-400"
+              >
+                Daftar
+              </button>
+            </>
+          ) : (
+            <>
+              Sudah punya akun?{' '}
+              <button
+                type="button"
+                onClick={() => switchMode('login')}
+                className="font-semibold text-blue-700 transition hover:underline dark:text-blue-400"
+              >
+                Login
+              </button>
+            </>
+          )}
+        </p>
       </div>
     </div>
   )

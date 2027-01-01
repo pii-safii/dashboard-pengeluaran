@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -17,263 +18,395 @@ import { formatRupiah } from '../../utils/format'
 import { useTheme } from '../../context/ThemeContext'
 
 const PIE_COLORS = [
+  '#2563eb', // blue (SplashScreen)
   '#f43f5e', // rose
-  '#f97316', // orange
-  '#eab308', // yellow
   '#10b981', // emerald
-  '#3b82f6', // blue
+  '#f59e0b', // amber
   '#8b5cf6', // violet
+  '#06b6d4', // cyan
+  '#f97316', // orange
 ]
 
-const RADIAN = Math.PI / 180
+const RANGE_OPTIONS = [
+  { value: '7d', label: '7H', days: 7 },
+  { value: '30d', label: '30H', days: 30 },
+  { value: '1y', label: '1Th', days: 365 },
+]
+
+const MONTH_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+]
+
+function filterByRange(transactions, rangeKey) {
+  const days = RANGE_OPTIONS.find((r) => r.value === rangeKey)?.days ?? 30
+  const cutoff = new Date()
+  cutoff.setHours(0, 0, 0, 0)
+  cutoff.setDate(cutoff.getDate() - (days - 1))
+  const cutoffStr = cutoff.toISOString().slice(0, 10)
+  return transactions.filter((t) => String(t.date).slice(0, 10) >= cutoffStr)
+}
+
+function buildTimeSeries(transactions, rangeKey) {
+  const filtered = filterByRange(transactions, rangeKey)
+  const isYearly = rangeKey === '1y'
+  const buckets = new Map()
+
+  for (const t of filtered) {
+    const dateStr = String(t.date).slice(0, 10)
+    const key = isYearly ? dateStr.slice(0, 7) : dateStr
+    if (!buckets.has(key)) {
+      let label = key
+      if (isYearly) {
+        const [, m] = key.split('-')
+        label = MONTH_SHORT[Number(m) - 1] || key
+      } else {
+        const [, m, d] = key.split('-')
+        label = `${Number(d)}/${Number(m)}`
+      }
+      buckets.set(key, { key, label, income: 0, expense: 0 })
+    }
+    const entry = buckets.get(key)
+    const amt = Number(t.amount)
+    if (t.type === 'income') entry.income += amt
+    else entry.expense += amt
+  }
+
+  const sorted = Array.from(buckets.values()).sort((a, b) => a.key.localeCompare(b.key))
+  let runningBalance = 0
+  return sorted.map((row) => {
+    const net = row.income - row.expense
+    runningBalance += net
+    return { ...row, net, balance: runningBalance }
+  })
+}
+
+function formatCompact(val) {
+  const abs = Math.abs(val)
+  if (abs >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}jt`
+  if (abs >= 1_000) return `${Math.round(val / 1_000)}rb`
+  return String(val)
+}
+
+function renderActiveShape(props) {
+  const {
+    cx,
+    cy,
+    innerRadius,
+    outerRadius,
+    startAngle,
+    endAngle,
+    fill,
+  } = props
+
+  return (
+    <g>
+      <Sector
+        cx={cx}
+        cy={cy}
+        innerRadius={innerRadius - 2}
+        outerRadius={outerRadius + 8}
+        startAngle={startAngle}
+        endAngle={endAngle}
+        fill={fill}
+      />
+      <Sector
+        cx={cx}
+        cy={cy}
+        startAngle={startAngle}
+        endAngle={endAngle}
+        innerRadius={outerRadius + 11}
+        outerRadius={outerRadius + 14}
+        fill={fill}
+        opacity={0.45}
+      />
+    </g>
+  )
+}
+
+function RangePills({ value, onChange }) {
+  return (
+    <div className="neu-inset inline-flex rounded-full p-0.5">
+      {RANGE_OPTIONS.map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          onClick={() => onChange(opt.value)}
+          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+            value === opt.value
+              ? 'neu-btn-primary text-white'
+              : 'text-slate-500 hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-300'
+          }`}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function CashflowTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null
+  const row = payload[0]?.payload || {}
+  const net = (row.income || 0) - (row.expense || 0)
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/95">
+      <p className="mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">{label}</p>
+      <div className="space-y-1 text-xs">
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            Masuk
+          </span>
+          <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+            {formatRupiah(row.income || 0)}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+            <span className="h-2 w-2 rounded-full bg-rose-500" />
+            Keluar
+          </span>
+          <span className="font-semibold text-rose-600 dark:text-rose-400">
+            {formatRupiah(row.expense || 0)}
+          </span>
+        </div>
+        <div className="mt-1.5 flex items-center justify-between gap-4 border-t border-slate-100 pt-1.5 dark:border-slate-800">
+          <span className="text-slate-400">Selisih</span>
+          <span
+            className={`font-bold ${
+              net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+            }`}
+          >
+            {net >= 0 ? '+' : ''}
+            {formatRupiah(net)}
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SimpleTooltip({ active, payload, label, colorClass = 'text-blue-700 dark:text-blue-400' }) {
+  if (!active || !payload?.length) return null
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white/95 px-3 py-2 shadow-xl backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/95">
+      <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+        {label || payload[0]?.name}
+      </p>
+      <p className={`mt-0.5 text-xs font-bold ${colorClass}`}>
+        {formatRupiah(Number(payload[0]?.value || 0))}
+      </p>
+    </div>
+  )
+}
+
+function EmptyChart() {
+  return (
+    <div className="neu-inset flex h-56 items-center justify-center rounded-2xl text-xs text-slate-400 dark:text-slate-500">
+      Belum ada data pada rentang waktu ini.
+    </div>
+  )
+}
 
 export default function ExpenseChart({ transactions }) {
   const { isDark } = useTheme()
-  const [activeIndex, setActiveIndex] = useState(null)
-  const [hoveredBarIndex, setHoveredBarIndex] = useState(null)
 
-  // 1. Kelompokkan pengeluaran per kategori
-  const expenseByCategory = transactions
-    .filter((t) => t.type === 'expense')
-    .reduce((acc, t) => {
-      acc[t.category] = (acc[t.category] || 0) + Number(t.amount)
-      return acc
-    }, {})
+  // Filter rentang waktu independen untuk tiap grafik
+  const [donutRange, setDonutRange] = useState('30d')
+  const [donutType, setDonutType] = useState('expense')
+  const [activeSlice, setActiveSlice] = useState(null)
 
-  const pieData = Object.entries(expenseByCategory)
-    .map(([name, value]) => ({ name, value }))
-    .sort((a, b) => b.value - a.value)
+  const [barRange, setBarRange] = useState('30d')
+  const [barMode, setBarMode] = useState('all')
 
-  const totalExpense = pieData.reduce((sum, item) => sum + item.value, 0)
-  const activeItem = activeIndex !== null ? pieData[activeIndex] : null
+  const [areaRange, setAreaRange] = useState('30d')
+  const [topRange, setTopRange] = useState('30d')
 
-  // 2. Kelompokkan pemasukan & pengeluaran per tanggal (diurutkan naik)
-  const dailyMap = transactions.reduce((acc, t) => {
-    if (!acc[t.date]) {
-      acc[t.date] = { date: t.date, income: 0, expense: 0 }
+  const gridColor = isDark ? '#2a4063' : '#d6e0ec'
+  const tickColor = isDark ? '#94a3b8' : '#64748b'
+
+  // 1. Data Donut Distribusi Kategori
+  const donutData = useMemo(() => {
+    const filtered = filterByRange(transactions, donutRange).filter((t) => t.type === donutType)
+    const map = {}
+    for (const t of filtered) {
+      map[t.category] = (map[t.category] || 0) + Number(t.amount)
     }
-    acc[t.date][t.type] += Number(t.amount)
-    return acc
-  }, {})
+    return Object.entries(map)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value)
+  }, [transactions, donutRange, donutType])
 
-  const barData = Object.values(dailyMap)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(-7)
-    .map((item) => ({
-      ...item,
-      label: new Date(item.date + 'T00:00:00').toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'short',
-      }),
-    }))
+  const donutTotal = donutData.reduce((s, i) => s + i.value, 0)
+  const focusedSlice = activeSlice !== null ? donutData[activeSlice] : null
 
-  const handlePieClick = (_, index) => {
-    setActiveIndex((prev) => (prev === index ? null : index))
-  }
-  const [barMode, setBarMode] = useState('all') // 'all' | 'income' | 'expense'
+  // 2. Data Bar Arus Kas
+  const barData = useMemo(() => buildTimeSeries(transactions, barRange), [transactions, barRange])
 
-  // Custom Tooltip dengan hitung selisih otomatis
-  const CustomBarTooltip = ({ active, payload, label }) => {
-    if (!active || !payload || !payload.length) return null
+  // 3. Data Area Tren Saldo Kumulatif
+  const areaData = useMemo(() => buildTimeSeries(transactions, areaRange), [transactions, areaRange])
 
-    const row = payload[0].payload
-    const net = row.income - row.expense
+  // 4. Data Horizontal Bar Top Kategori Pengeluaran
+  const topData = useMemo(() => {
+    const filtered = filterByRange(transactions, topRange).filter((t) => t.type === 'expense')
+    const map = {}
+    for (const t of filtered) {
+      map[t.category] = (map[t.category] || 0) + Number(t.amount)
+    }
+    const sorted = Object.entries(map)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 6)
+    const total = sorted.reduce((s, i) => s + i.value, 0) || 1
+    return sorted.map((item) => ({ ...item, pct: Math.round((item.value / total) * 100) }))
+  }, [transactions, topRange])
 
-    return (
-      <div className="rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/95">
-        <p className="mb-2 text-xs font-semibold text-slate-800 dark:text-slate-100">{label}</p>
-        <div className="space-y-1 text-xs">
-          <div className="flex items-center justify-between gap-5">
-            <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              Pemasukan
-            </span>
-            <span className="font-semibold text-emerald-600">
-              +{formatRupiah(row.income)}
-            </span>
+  return (
+    <div className="grid gap-5 lg:grid-cols-2">
+      {/* 1. Donut Distribusi Kategori (Interaktif) */}
+      <div className="neu-card rounded-[28px] p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Distribusi Kategori
+            </h2>
+            <p className="text-[11px] text-slate-400 dark:text-slate-500">
+              Hover atau ketuk irisan untuk melihat detail
+            </p>
           </div>
-          <div className="flex items-center justify-between gap-5">
-            <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-              <span className="h-2 w-2 rounded-full bg-rose-500" />
-              Pengeluaran
-            </span>
-            <span className="font-semibold text-rose-600">
-              -{formatRupiah(row.expense)}
-            </span>
-          </div>
-          <div className="mt-2 flex items-center justify-between gap-5 border-t border-slate-100 dark:border-slate-800 pt-1.5">
-            <span className="text-slate-400">Selisih</span>
-            <span
-              className={`font-bold ${net >= 0 ? 'text-emerald-600' : 'text-rose-600'
+          <RangePills
+            value={donutRange}
+            onChange={(val) => {
+              setDonutRange(val)
+              setActiveSlice(null)
+            }}
+          />
+        </div>
+
+        <div className="mb-3 flex justify-start">
+          <div className="neu-inset inline-flex rounded-full p-0.5">
+            {[
+              { value: 'expense', label: 'Keluar' },
+              { value: 'income', label: 'Masuk' },
+            ].map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  setDonutType(opt.value)
+                  setActiveSlice(null)
+                }}
+                className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                  donutType === opt.value
+                    ? 'neu-btn-primary text-white'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
-            >
-              {net >= 0 ? '+' : ''}
-              {formatRupiah(net)}
-            </span>
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
-      </div>
-    )
-  }
-  // Helper batang dengan efek membal naik saat di-hover
-  const renderAnimatedBar = (shadowColor) => (props) => {
-    const { x, y, width, height, fill, index } = props
-    if (!height || height <= 0) return null
 
-    const isHovered = hoveredBarIndex === index
-    const isDimmed = hoveredBarIndex !== null && !isHovered
-    const radius = Math.min(7, width / 2, height)
-
-    return (
-      <g
-        style={{
-          transformOrigin: `${x + width / 2}px ${y + height}px`,
-          transform: isHovered ? 'translateY(-4px) scaleY(1.03)' : 'translateY(0) scaleY(1)',
-          filter: isHovered ? `drop-shadow(0 6px 12px ${shadowColor})` : 'none',
-          transition:
-            'transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease',
-          cursor: 'pointer',
-        }}
-      >
-        <path
-          d={`
-          M${x},${y + height}
-          L${x},${y + radius}
-          Q${x},${y} ${x + radius},${y}
-          L${x + width - radius},${y}
-          Q${x + width},${y} ${x + width},${y + radius}
-          L${x + width},${y + height}
-          Z
-        `}
-          fill={fill}
-        />
-      </g>
-    )
-  }
-  return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      {/* Grafik 1: Proporsi Pengeluaran per Kategori */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">
-          Pengeluaran per Kategori
-        </h2>
-
-        {pieData.length === 0 ? (
-          <div className="flex h-64 items-center justify-center text-sm text-slate-400">
-            Belum ada data pengeluaran.
-          </div>
+        {donutData.length === 0 ? (
+          <EmptyChart />
         ) : (
-          <div className="flex flex-col items-center">
-            <div className="relative h-56 w-full [&_*:focus]:outline-none">
-              <ResponsiveContainer width="100%" height="100%">
+          <>
+            <div className="relative h-56">
+              <ResponsiveContainer width="100%" height={224} minWidth={0}>
                 <PieChart>
                   <Pie
-                    data={pieData}
+                    data={donutData}
                     dataKey="value"
                     nameKey="name"
                     cx="50%"
                     cy="50%"
                     innerRadius={56}
-                    outerRadius={82}
+                    outerRadius={80}
                     paddingAngle={3}
-                    cornerRadius={5}
-                    onClick={handlePieClick}
-                    className="cursor-pointer"
-                    shape={(props) => {
-                      const { midAngle, index, fill } = props
-                      const isActive = index === activeIndex
-                      const isDimmed = activeIndex !== null && !isActive
-
-                      // Hitung arah geser keluar mengikuti sudut tengah potongan
-                      const dx = isActive ? Math.cos(-midAngle * RADIAN) * 8 : 0
-                      const dy = isActive ? Math.sin(-midAngle * RADIAN) * 8 : 0
-
-                      return (
-                        <g
-                          style={{
-                            transform: `translate(${dx}px, ${dy}px)`,
-                            opacity: isDimmed ? 0.35 : 1,
-                            filter: isActive
-                              ? `drop-shadow(0 6px 10px ${fill}55)`
-                              : 'none',
-                            transition:
-                              'transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease, filter 0.25s ease',
-                          }}
-                        >
-                          <Sector {...props} />
-                        </g>
-                      )
-                    }}
+                    stroke="none"
+                    activeIndex={activeSlice ?? undefined}
+                    activeShape={renderActiveShape}
+                    onMouseEnter={(_, idx) => setActiveSlice(idx)}
+                    onMouseLeave={() => setActiveSlice(null)}
+                    onClick={(_, idx) => setActiveSlice(activeSlice === idx ? null : idx)}
                   >
-                    {pieData.map((entry, index) => (
+                    {donutData.map((_, idx) => (
                       <Cell
-                        key={entry.name}
-                        fill={PIE_COLORS[index % PIE_COLORS.length]}
+                        key={idx}
+                        fill={PIE_COLORS[idx % PIE_COLORS.length]}
+                        className="cursor-pointer transition-all duration-200"
                       />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(value) => formatRupiah(Number(value))} />
+                  <Tooltip content={<SimpleTooltip />} />
                 </PieChart>
               </ResponsiveContainer>
 
-              {/* Info dinamis di tengah lubang donat */}
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="max-w-[90px] truncate text-[11px] font-medium text-slate-400">
-                  {activeItem ? activeItem.name : 'Total'}
+                <span className="max-w-[96px] truncate text-[11px] font-medium text-slate-400">
+                  {focusedSlice
+                    ? focusedSlice.name
+                    : donutType === 'expense'
+                      ? 'Total Keluar'
+                      : 'Total Masuk'}
                 </span>
                 <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                  {formatRupiah(activeItem ? activeItem.value : totalExpense)}
+                  {formatRupiah(focusedSlice ? focusedSlice.value : donutTotal)}
                 </span>
-                {activeItem && (
-                  <span className="mt-0.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                    {((activeItem.value / totalExpense) * 100).toFixed(1)}%
+                {focusedSlice && donutTotal > 0 && (
+                  <span className="mt-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                    {Math.round((focusedSlice.value / donutTotal) * 100)}%
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Legend interaktif di bawah donat (ikut bisa diklik) */}
-            <div className="mt-2 flex flex-wrap justify-center gap-2">
-              {pieData.map((entry, index) => {
-                const isActive = index === activeIndex
-                const color = PIE_COLORS[index % PIE_COLORS.length]
+            <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+              {donutData.map((item, idx) => {
+                const isAct = activeSlice === idx
                 return (
                   <button
-                    key={entry.name}
+                    key={item.name}
                     type="button"
-                    onClick={() => handlePieClick(null, index)}
-                    className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition ${isActive
-                      ? 'bg-slate-900 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                      }`}
+                    onClick={() => setActiveSlice(isAct ? null : idx)}
+                    className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                      isAct
+                        ? 'neu-btn-primary text-white'
+                        : 'neu-inset text-slate-600 dark:text-slate-300'
+                    }`}
                   >
                     <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: color }}
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
                     />
-                    {entry.name}
+                    {item.name}
                   </button>
                 )
               })}
             </div>
-          </div>
+          </>
         )}
       </div>
 
-      {/* Grafik 2: Pemasukan vs Pengeluaran Harian */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">
+      {/* 2. Bar Chart Arus Kas */}
+      <div className="neu-card rounded-[28px] p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-              Arus Uang (7 Tanggal Terakhir)
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Arus Kas {barRange === '1y' ? 'Bulanan' : 'Harian'}
             </h2>
-            <p className="text-xs text-slate-400">
-              Arahkan kursor ke batang untuk detail selisih harian
+            <p className="text-[11px] text-slate-400 dark:text-slate-500">
+              Perbandingan pemasukan & pengeluaran
             </p>
           </div>
+          <RangePills value={barRange} onChange={setBarRange} />
+        </div>
 
-          {/* Filter cepat */}
-          <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        <div className="mb-3 flex justify-start">
+          <div className="neu-inset inline-flex rounded-full p-0.5">
             {[
               { value: 'all', label: 'Semua' },
               { value: 'income', label: 'Masuk' },
@@ -283,10 +416,11 @@ export default function ExpenseChart({ transactions }) {
                 key={opt.value}
                 type="button"
                 onClick={() => setBarMode(opt.value)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${barMode === opt.value
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-100'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'
-                  }`}
+                className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                  barMode === opt.value
+                    ? 'neu-btn-primary text-white'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
               >
                 {opt.label}
               </button>
@@ -295,91 +429,158 @@ export default function ExpenseChart({ transactions }) {
         </div>
 
         {barData.length === 0 ? (
-          <div className="flex h-64 items-center justify-center text-sm text-slate-400">
-            Belum ada data transaksi.
-          </div>
+          <EmptyChart />
         ) : (
-          <div className="h-64 w-full [&_*:focus]:outline-none">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={barData}
-                barGap={5}
-                margin={{ top: 14, right: 6, left: -12, bottom: 0 }}
-                onMouseMove={(state) => {
-                  if (state && state.activeTooltipIndex !== undefined) {
-                    setHoveredBarIndex(state.activeTooltipIndex)
-                  }
-                }}
-                onMouseLeave={() => setHoveredBarIndex(null)}
-              >
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height={256} minWidth={0}>
+              <BarChart data={barData} margin={{ top: 8, right: 6, left: -12, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#34d399" />
+                  <linearGradient id="incomeGradNeu" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#10b981" />
                     <stop offset="100%" stopColor="#059669" />
                   </linearGradient>
-                  <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="expenseGradNeu" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#fb7185" />
                     <stop offset="100%" stopColor="#e11d48" />
                   </linearGradient>
                 </defs>
-
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke={isDark ? '#1e293b' : '#e2e8f0'}
-                />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: 12, fill: isDark ? '#94a3b8' : '#64748b' }}
+                  tick={{ fontSize: 11, fill: tickColor }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fontSize: 12, fill: isDark ? '#94a3b8' : '#64748b' }}
+                  tickFormatter={formatCompact}
+                  tick={{ fontSize: 11, fill: tickColor }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={(v) =>
-                    v >= 1000000
-                      ? `${(v / 1000000).toFixed(1)}jt`
-                      : `${Math.round(v / 1000)}rb`
-                  }
                 />
-                <Tooltip
-                  content={<CustomBarTooltip />}
-                  cursor={{ fill: '#f1f5f9', radius: 10 }}
-                />
-                <Legend
-                  iconType="circle"
-                  wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }}
-                />
-
+                <Tooltip content={<CashflowTooltip />} cursor={false} />
                 {(barMode === 'all' || barMode === 'income') && (
                   <Bar
                     dataKey="income"
                     name="Pemasukan"
-                    fill="url(#incomeGrad)"
-                    shape={renderAnimatedBar('rgba(16, 185, 129, 0.5)')}
-                    isAnimationActive={true}
-                    animationDuration={800}
-                    animationBegin={0}
-                    animationEasing="ease-out"
+                    fill="url(#incomeGradNeu)"
+                    radius={[8, 8, 2, 2]}
+                    maxBarSize={26}
                   />
                 )}
-
                 {(barMode === 'all' || barMode === 'expense') && (
                   <Bar
                     dataKey="expense"
                     name="Pengeluaran"
-                    fill="url(#expenseGrad)"
-                    shape={renderAnimatedBar('rgba(244, 63, 94, 0.5)')}
-                    isAnimationActive={true}
-                    animationDuration={800}
-                    animationBegin={150}
-                    animationEasing="ease-out"
+                    fill="url(#expenseGradNeu)"
+                    radius={[8, 8, 2, 2]}
+                    maxBarSize={26}
                   />
                 )}
               </BarChart>
             </ResponsiveContainer>
+          </div>
+        )}
+      </div>
+
+      {/* 3. Area Chart Tren Saldo Kumulatif */}
+      <div className="neu-card rounded-[28px] p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Tren Saldo
+            </h2>
+            <p className="text-[11px] text-slate-400 dark:text-slate-500">
+              Pergerakan saldo bersih {areaRange === '1y' ? 'per bulan' : 'harian'}
+            </p>
+          </div>
+          <RangePills value={areaRange} onChange={setAreaRange} />
+        </div>
+
+        {areaData.length === 0 ? (
+          <EmptyChart />
+        ) : (
+          <div className="h-60">
+            <ResponsiveContainer width="100%" height={240} minWidth={0}>
+              <AreaChart data={areaData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="balanceGradNeu" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#2563eb" stopOpacity={0.45} />
+                    <stop offset="100%" stopColor="#2563eb" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 11, fill: tickColor }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  tickFormatter={formatCompact}
+                  tick={{ fontSize: 11, fill: tickColor }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip content={<SimpleTooltip />} />
+                <Area
+                  type="monotone"
+                  dataKey="balance"
+                  name="Saldo"
+                  stroke="#2563eb"
+                  strokeWidth={2.5}
+                  fill="url(#balanceGradNeu)"
+                  activeDot={{ r: 5, fill: '#facc15', stroke: '#1d4ed8', strokeWidth: 2 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </div>
+
+      {/* 4. Horizontal Bar Top Kategori Pengeluaran */}
+      <div className="neu-card rounded-[28px] p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Top Pengeluaran
+            </h2>
+            <p className="text-[11px] text-slate-400 dark:text-slate-500">
+              Kategori terbesar pada periode pilihan
+            </p>
+          </div>
+          <RangePills value={topRange} onChange={setTopRange} />
+        </div>
+
+        {topData.length === 0 ? (
+          <EmptyChart />
+        ) : (
+          <div className="space-y-3.5 pt-1">
+            {topData.map((item, idx) => (
+              <div key={item.name} className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="truncate font-semibold text-slate-700 dark:text-slate-200">
+                    {item.name}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="font-bold text-slate-900 dark:text-slate-100">
+                      {formatRupiah(item.value)}
+                    </span>
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      {item.pct}%
+                    </span>
+                  </div>
+                </div>
+                <div className="neu-inset h-2.5 w-full overflow-hidden rounded-full">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${item.pct}%`,
+                      backgroundColor: PIE_COLORS[idx % PIE_COLORS.length],
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>

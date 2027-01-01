@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from "react";
-import { PlusCircle, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, FileText, PlusCircle, Tag, X } from "lucide-react";
 import DatePicker from "../ui/DatePicker";
 
 const CATEGORIES = {
@@ -30,9 +30,10 @@ export default function TransactionForm({ onAdd, onClose }) {
   function handleTypeChange(newType) {
     setType(newType);
     setCategory(CATEGORIES[newType][0]);
+    setIsCategoryOpen(false);
   }
 
-  // otomatis scroll input ke tengah layar setelah keyboard HP muncul
+  // Otomatis scroll input ke tengah layar setelah keyboard HP muncul
   function handleInputFocus(e) {
     setTimeout(() => {
       e.target.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -56,153 +57,163 @@ export default function TransactionForm({ onAdd, onClose }) {
     if (ok) {
       setAmount("");
       setNote("");
-      onClose?.()
+      onClose?.();
     }
   }
 
   return (
-    // padding responsif (p-5 di HP, p-8 di desktop) + bisa scroll mengikuti tinggi keyboard (90dvh)
     <form
       onSubmit={handleSubmit}
-      className="max-h-[90dvh] w-full overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-8"
+      className="max-h-[90dvh] w-full overflow-y-auto rounded-t-[32px] bg-[#e7eef6] p-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] shadow-[0_-12px_40px_rgba(15,23,42,0.22)] dark:bg-[#0c172b] dark:shadow-[0_-12px_40px_rgba(0,0,0,0.65)] sm:rounded-[32px] sm:p-7 scrollbar-none"
     >
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-          Tambah Transaksi
-        </h2>
+      {/* Handle bar khusus bottom sheet mobile */}
+      <div className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-slate-300/80 dark:bg-slate-700 sm:hidden" />
+
+      {/* Header Form */}
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+            Tambah Transaksi
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Catat pemasukan atau pengeluaranmu
+          </p>
+        </div>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            title="Tutup"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Tutup"
+            className="neu-badge flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:text-blue-700 active:scale-95 dark:text-slate-300 dark:hover:text-blue-400"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         )}
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+      {/* Switch Jenis Transaksi (Neumorphism Inset) */}
+      <div className="neu-inset mb-5 grid grid-cols-2 gap-1.5 rounded-full p-1">
         <button
           type="button"
           onClick={() => handleTypeChange("expense")}
-          className={`rounded-lg py-2 text-sm font-medium transition ${
-            type === "expense"
-              ? "bg-white dark:bg-slate-900 text-rose-600 shadow-sm"
-              : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
-          }`}
+          className={`rounded-full py-2 text-xs font-semibold transition sm:text-sm ${type === "expense"
+              ? "bg-rose-600 text-white shadow-md shadow-rose-600/30"
+              : "text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
+            }`}
         >
           Pengeluaran
         </button>
         <button
           type="button"
           onClick={() => handleTypeChange("income")}
-          className={`rounded-lg py-2 text-sm font-medium transition ${
-            type === "income"
-              ? "bg-white dark:bg-slate-900 text-emerald-600 shadow-sm"
-              : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
-          }`}
+          className={`rounded-full py-2 text-xs font-semibold transition sm:text-sm ${type === "income"
+              ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
+              : "text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400"
+            }`}
         >
           Pemasukan
         </button>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-4">
+        {/* Nominal (Rp) */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-            Nominal (Rp)
+          <label className="mb-1.5 block px-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Nominal
           </label>
-          <input
-            type="text"
-            inputMode="numeric"
-            required
-            placeholder="Contoh: 25.000"
-            value={amount ? Number(amount).toLocaleString('id-ID') : ''}
-            onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
-            onFocus={handleInputFocus}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-base focus:border-slate-900 focus:outline-none sm:text-sm"
-          />
+          <div className="neu-inset flex items-center gap-2.5 rounded-full px-5 py-3 transition focus-within:ring-2 focus-within:ring-blue-500/40">
+            <span className="text-sm font-bold text-blue-700 dark:text-blue-400">
+              Rp
+            </span>
+            <input
+              type="text"
+              inputMode="numeric"
+              required
+              placeholder="25.000"
+              value={amount ? Number(amount).toLocaleString("id-ID") : ""}
+              onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
+              onFocus={handleInputFocus}
+              className="w-full bg-transparent text-base font-bold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-slate-500 sm:text-sm"
+            />
+          </div>
         </div>
 
+        {/* Kategori Dropdown */}
         <div ref={categoryRef} className="relative">
-          <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+          <label className="mb-1.5 block px-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
             Kategori
           </label>
-
-          {/* Tombol dropdown (saat tertutup) */}
           <button
             type="button"
             onClick={() => setIsCategoryOpen((prev) => !prev)}
-            className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-300 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-base text-slate-800 dark:text-slate-100 shadow-sm transition hover:border-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 sm:text-sm"
+            className="neu-inset flex w-full cursor-pointer items-center justify-between rounded-full px-5 py-3 text-sm font-medium text-slate-800 transition focus:outline-none focus:ring-2 focus:ring-blue-500/40 dark:text-slate-100"
           >
-            <span>{category}</span>
-            <svg
-              className={`h-4 w-4 text-slate-500 dark:text-slate-400 transition-transform duration-200 ${
-                isCategoryOpen ? "rotate-180" : ""
-              }`}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
+            <span className="flex items-center gap-2.5">
+              <Tag className="h-4 w-4 text-blue-700/75 dark:text-blue-400/80" />
+              {category}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${isCategoryOpen ? "rotate-180" : ""
+                }`}
+            />
           </button>
 
-          {/* Dropdown terbuka */}
           {isCategoryOpen && (
-            <ul className="absolute z-30 mt-1.5 max-h-[150px] w-full overflow-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-lg">
-              {CATEGORIES[type].map((cat) => (
-                <li
-                  key={cat}
-                  onClick={() => {
-                    setCategory(cat);
-                    setIsCategoryOpen(false);
-                  }}
-                  className={`flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-sm transition ${
-                    category === cat
-                      ? "bg-slate-900 font-medium text-white"
-                      : "text-slate-700 dark:text-slate-200 hover:bg-slate-100"
-                  }`}
-                >
-                  <span>{cat}</span>
-                  {category === cat && (
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                </li>
-              ))}
+            <ul className="neu-card absolute z-30 mt-2 max-h-[180px] w-full overflow-auto rounded-2xl border border-slate-200/70 p-1.5 dark:border-slate-700/80 scrollbar-none">
+              {CATEGORIES[type].map((cat) => {
+                const isSelected = category === cat;
+                return (
+                  <li
+                    key={cat}
+                    onClick={() => {
+                      setCategory(cat);
+                      setIsCategoryOpen(false);
+                    }}
+                    className={`flex cursor-pointer items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition ${isSelected
+                        ? "neu-btn-primary font-semibold text-white"
+                        : "text-slate-700 hover:bg-blue-50/70 dark:text-slate-200 dark:hover:bg-slate-800/70"
+                      }`}
+                  >
+                    <span>{cat}</span>
+                    {isSelected && <Check className="h-4 w-4" strokeWidth={2.5} />}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
-        {/* 👈 DIUBAH 4: blok Tanggal dikeluarkan dari categoryRef agar jaraknya rapi */}
 
+        {/* Tanggal */}
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+          <label className="mb-1.5 block px-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
             Tanggal
           </label>
           <DatePicker value={date} onChange={setDate} />
         </div>
 
+        {/* Catatan (opsional) */}
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
-            Catatan (opsional)
+          <label className="mb-1.5 block px-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Catatan <span className="font-normal text-slate-400">(opsional)</span>
           </label>
-          <input
-            type="text"
-            placeholder="Contoh: Nasi padang siang"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            onFocus={handleInputFocus}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-base focus:border-slate-900 focus:outline-none sm:text-sm"
-          />
+          <div className="neu-inset flex items-center gap-2.5 rounded-full px-5 py-3 transition focus-within:ring-2 focus-within:ring-blue-500/40">
+            <FileText className="h-4 w-4 shrink-0 text-blue-700/75 dark:text-blue-400/80" />
+            <input
+              type="text"
+              placeholder="Contoh: Nasi padang siang"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              onFocus={handleInputFocus}
+              className="w-full bg-transparent text-base text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 sm:text-sm"
+            />
+          </div>
         </div>
 
+        {/* Tombol Simpan */}
         <button
           type="submit"
           disabled={submitting}
-          className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-600 disabled:opacity-60"
+          className="neu-btn-primary mt-2 flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold tracking-wide text-white transition active:scale-[0.98] disabled:opacity-65"
         >
           <PlusCircle className="h-4 w-4" />
           {submitting ? "Menyimpan..." : "Simpan Transaksi"}
