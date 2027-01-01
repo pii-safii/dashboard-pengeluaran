@@ -134,7 +134,7 @@ export default function ProfileModal({
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-lg sm:p-6"
+                className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-lg sm:p-6"
             >
                 {/* Header Modal */}
                 <div className="mb-4 flex items-center justify-between gap-2">
@@ -144,12 +144,12 @@ export default function ProfileModal({
                                 type="button"
                                 onClick={() => openView('menu')}
                                 title="Kembali"
-                                className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                                className="rounded-lg p-1.5 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 hover:text-slate-900"
                             >
                                 <ArrowLeft className="h-4 w-4" />
                             </button>
                         )}
-                        <h2 className="text-base font-semibold text-slate-900">
+                        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                             {MENU_TITLES[view]}
                         </h2>
                     </div>
@@ -179,20 +179,20 @@ export default function ProfileModal({
                 {view === 'menu' && (
                     <div className="space-y-4">
                         {/* Info User */}
-                        <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
+                        <div className="flex items-center gap-3 rounded-xl bg-slate-50 dark:bg-slate-950 p-3">
                             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-base font-bold text-white">
                                 {initial}
                             </div>
                             <div className="min-w-0">
-                                <p className="truncate text-sm font-semibold text-slate-900">
+                                <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
                                     {user.name}
                                 </p>
-                                <p className="truncate text-xs text-slate-500">{user.email}</p>
+                                <p className="truncate text-xs text-slate-500 dark:text-slate-400">{user.email}</p>
                             </div>
                         </div>
 
                         {/* Daftar Pilihan Edit */}
-                        <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
+                        <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
                             {[
                                 {
                                     id: 'name',
@@ -219,17 +219,17 @@ export default function ProfileModal({
                                         key={item.id}
                                         type="button"
                                         onClick={() => openView(item.id)}
-                                        className="flex w-full items-center justify-between gap-3 bg-white px-3.5 py-3 text-left transition hover:bg-slate-50"
+                                        className="flex w-full items-center justify-between gap-3 bg-white dark:bg-slate-900 px-3.5 py-3 text-left transition hover:bg-slate-50"
                                     >
                                         <div className="flex min-w-0 items-center gap-3">
-                                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                                                 <Icon className="h-4 w-4" />
                                             </div>
                                             <div className="min-w-0">
-                                                <p className="text-sm font-medium text-slate-900">
+                                                <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
                                                     {item.label}
                                                 </p>
-                                                <p className="truncate text-xs text-slate-500">
+                                                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                                                     {item.desc}
                                                 </p>
                                             </div>
@@ -250,7 +250,7 @@ export default function ProfileModal({
                                     <button
                                         type="button"
                                         onClick={() => setConfirmLogout(false)}
-                                        className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                                        className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 transition hover:bg-slate-50"
                                     >
                                         Batal
                                     </button>
@@ -280,7 +280,7 @@ export default function ProfileModal({
                 {view === 'name' && (
                     <form onSubmit={handleSaveName} className="space-y-3">
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-slate-600">
+                            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                                 Nama Baru
                             </label>
                             <input
@@ -307,7 +307,7 @@ export default function ProfileModal({
                 {view === 'email' && (
                     <form onSubmit={handleSaveEmail} className="space-y-3">
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-slate-600">
+                            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                                 Email Baru
                             </label>
                             <input
@@ -334,7 +334,7 @@ export default function ProfileModal({
                 {view === 'password' && (
                     <form onSubmit={handleSavePassword} className="space-y-3">
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-slate-600">
+                            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                                 Password Lama
                             </label>
                             <input
@@ -347,7 +347,7 @@ export default function ProfileModal({
                         </div>
 
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-slate-600">
+                            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                                 Password Baru
                             </label>
                             <input
@@ -362,7 +362,7 @@ export default function ProfileModal({
                         </div>
 
                         <div>
-                            <label className="mb-1 block text-xs font-medium text-slate-600">
+                            <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                                 Ulangi Password Baru
                             </label>
                             <input

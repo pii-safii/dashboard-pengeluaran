@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts'
 import { formatRupiah } from '../../utils/format'
+import { useTheme } from '../../context/ThemeContext'
 
 const PIE_COLORS = [
   '#f43f5e', // rose
@@ -27,6 +28,7 @@ const PIE_COLORS = [
 const RADIAN = Math.PI / 180
 
 export default function ExpenseChart({ transactions }) {
+  const { isDark } = useTheme()
   const [activeIndex, setActiveIndex] = useState(null)
   const [hoveredBarIndex, setHoveredBarIndex] = useState(null)
 
@@ -78,11 +80,11 @@ export default function ExpenseChart({ transactions }) {
     const net = row.income - row.expense
 
     return (
-      <div className="rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur-sm">
-        <p className="mb-2 text-xs font-semibold text-slate-800">{label}</p>
+      <div className="rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/95">
+        <p className="mb-2 text-xs font-semibold text-slate-800 dark:text-slate-100">{label}</p>
         <div className="space-y-1 text-xs">
           <div className="flex items-center justify-between gap-5">
-            <span className="flex items-center gap-1.5 text-slate-500">
+            <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               Pemasukan
             </span>
@@ -91,7 +93,7 @@ export default function ExpenseChart({ transactions }) {
             </span>
           </div>
           <div className="flex items-center justify-between gap-5">
-            <span className="flex items-center gap-1.5 text-slate-500">
+            <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
               <span className="h-2 w-2 rounded-full bg-rose-500" />
               Pengeluaran
             </span>
@@ -99,7 +101,7 @@ export default function ExpenseChart({ transactions }) {
               -{formatRupiah(row.expense)}
             </span>
           </div>
-          <div className="mt-2 flex items-center justify-between gap-5 border-t border-slate-100 pt-1.5">
+          <div className="mt-2 flex items-center justify-between gap-5 border-t border-slate-100 dark:border-slate-800 pt-1.5">
             <span className="text-slate-400">Selisih</span>
             <span
               className={`font-bold ${net >= 0 ? 'text-emerald-600' : 'text-rose-600'
@@ -151,8 +153,8 @@ export default function ExpenseChart({ transactions }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       {/* Grafik 1: Proporsi Pengeluaran per Kategori */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-base font-semibold text-slate-900">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">
           Pengeluaran per Kategori
         </h2>
 
@@ -219,11 +221,11 @@ export default function ExpenseChart({ transactions }) {
                 <span className="max-w-[90px] truncate text-[11px] font-medium text-slate-400">
                   {activeItem ? activeItem.name : 'Total'}
                 </span>
-                <span className="text-xs font-bold text-slate-900">
+                <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
                   {formatRupiah(activeItem ? activeItem.value : totalExpense)}
                 </span>
                 {activeItem && (
-                  <span className="mt-0.5 text-[10px] font-semibold text-slate-500">
+                  <span className="mt-0.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                     {((activeItem.value / totalExpense) * 100).toFixed(1)}%
                   </span>
                 )}
@@ -241,8 +243,8 @@ export default function ExpenseChart({ transactions }) {
                     type="button"
                     onClick={() => handlePieClick(null, index)}
                     className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition ${isActive
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'bg-slate-900 text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                       }`}
                   >
                     <span
@@ -259,10 +261,10 @@ export default function ExpenseChart({ transactions }) {
       </div>
 
       {/* Grafik 2: Pemasukan vs Pengeluaran Harian */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Arus Uang (7 Tanggal Terakhir)
             </h2>
             <p className="text-xs text-slate-400">
@@ -271,7 +273,7 @@ export default function ExpenseChart({ transactions }) {
           </div>
 
           {/* Filter cepat */}
-          <div className="inline-flex rounded-xl bg-slate-100 p-1">
+          <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
             {[
               { value: 'all', label: 'Semua' },
               { value: 'income', label: 'Masuk' },
@@ -282,8 +284,8 @@ export default function ExpenseChart({ transactions }) {
                 type="button"
                 onClick={() => setBarMode(opt.value)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${barMode === opt.value
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800'
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-100'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800'
                   }`}
               >
                 {opt.label}
@@ -324,16 +326,16 @@ export default function ExpenseChart({ transactions }) {
                 <CartesianGrid
                   strokeDasharray="3 3"
                   vertical={false}
-                  stroke="#e2e8f0"
+                  stroke={isDark ? '#1e293b' : '#e2e8f0'}
                 />
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: 12, fill: '#64748b' }}
+                  tick={{ fontSize: 12, fill: isDark ? '#94a3b8' : '#64748b' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fontSize: 12, fill: '#64748b' }}
+                  tick={{ fontSize: 12, fill: isDark ? '#94a3b8' : '#64748b' }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) =>

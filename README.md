@@ -1,17 +1,50 @@
-# React + Vite
+# DompetKu — Dashboard Pengeluaran
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplikasi pencatat keuangan pribadi berbasis **React + Vite + Tailwind CSS v4 + Recharts**, backend **Express + Neon PostgreSQL**, dideploy di **Vercel**, dan dibungkus menjadi APK Android melalui **Capacitor**.
 
-Currently, two official plugins are available:
+## Fitur Utama Layout & Tema
+- **Dark & Light Mode** (`src/context/ThemeContext.jsx` + token warna CSS variable di `src/index.css`), tersimpan otomatis di `localStorage` dan mendeteksi preferensi sistem.
+- **Desktop (Web Layout)**: menampilkan seluruh bagian (*SummaryCards*, *ExpenseChart*, *TransactionList*) secara penuh dalam satu dashboard.
+- **Mobile (Bottom Navigation Bar)**: menampilkan navigasi bawah (`MobileBottomNav.jsx`) dengan tab **Beranda**, **Grafik**, tombol melayang **+ Catat**, **Riwayat**, dan **Akun**.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Struktur Folder
 
-## React Compiler
+```text
+dashboard-pengeluaran/
+├── .github/workflows/build-apk.yml   # Build APK manual via GitHub Actions
+├── android/                          # Proyek native Android (Capacitor) — jangan dipindah
+├── api/index.js                      # Backend Express (serverless function Vercel)
+├── assets/icon.png                   # Sumber ikon untuk @capacitor/assets
+├── public/Dompet.svg                 # Favicon aktif (dirujuk index.html)
+├── src/
+│   ├── assets/splash.gif             # Animasi splash screen di dalam app
+│   ├── context/
+│   │   └── ThemeContext.jsx          # Pengatur tema Dark / Light mode
+│   ├── components/
+│   │   ├── dashboard/                # ExpenseChart.jsx, SummaryCards.jsx
+│   │   ├── layout/                   # Header.jsx, Footer.jsx, MobileBottomNav.jsx
+│   │   ├── profile/                  # ProfileModal.jsx
+│   │   ├── transaction/              # TransactionForm.jsx, TransactionList.jsx
+│   │   └── ui/                       # DatePicker.jsx, SplashScreen.jsx
+│   ├── pages/                        # AuthPage.jsx
+│   ├── utils/                        # date.js, format.js
+│   ├── App.jsx
+│   ├── index.css                     # Token warna tema (Tailwind v4 + CSS variables)
+│   └── main.jsx
+├── .env.example                      # Template environment variable
+├── capacitor.config.json             # Konfigurasi Capacitor (mengarah ke URL Vercel)
+├── neon.ts                           # Konfigurasi Neon CLI
+├── server.js                         # Entry point backend lokal (port 3001)
+├── vercel.json                       # Routing SPA & API Vercel
+└── vite.config.js                    # Konfigurasi Vite + Tailwind + proxy /api
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Menjalankan Lokal
 
-## Expanding the ESLint configuration
+1. Salin `.env.example` menjadi `.env.local` lalu isi `DATABASE_URL` dan `JWT_SECRET`.
+2. Install dependensi: `npm install`
+3. Jalankan frontend & backend bersamaan: `npm run dev:all`
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-by safii
+## Apakah Perlu Rebuild APK?
+
+File `capacitor.config.json` menggunakan `server.url` yang mengarah langsung ke deployment Vercel (`https://dashboard-pengeluaran-beta.vercel.app`). Artinya perubahan di `src/`, `api/`, `public/`, atau `README.md` **cukup push & redeploy ke Vercel** — tidak perlu rebuild APK.

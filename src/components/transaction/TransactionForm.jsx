@@ -64,10 +64,10 @@ export default function TransactionForm({ onAdd, onClose }) {
     // padding responsif (p-5 di HP, p-8 di desktop) + bisa scroll mengikuti tinggi keyboard (90dvh)
     <form
       onSubmit={handleSubmit}
-      className="max-h-[90dvh] w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8"
+      className="max-h-[90dvh] w-full overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-8"
     >
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-slate-900">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
           Tambah Transaksi
         </h2>
         {onClose && (
@@ -82,14 +82,14 @@ export default function TransactionForm({ onAdd, onClose }) {
         )}
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+      <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
         <button
           type="button"
           onClick={() => handleTypeChange("expense")}
           className={`rounded-lg py-2 text-sm font-medium transition ${
             type === "expense"
-              ? "bg-white text-rose-600 shadow-sm"
-              : "text-slate-600 hover:text-slate-900"
+              ? "bg-white dark:bg-slate-900 text-rose-600 shadow-sm"
+              : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
           }`}
         >
           Pengeluaran
@@ -99,8 +99,8 @@ export default function TransactionForm({ onAdd, onClose }) {
           onClick={() => handleTypeChange("income")}
           className={`rounded-lg py-2 text-sm font-medium transition ${
             type === "income"
-              ? "bg-white text-emerald-600 shadow-sm"
-              : "text-slate-600 hover:text-slate-900"
+              ? "bg-white dark:bg-slate-900 text-emerald-600 shadow-sm"
+              : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
           }`}
         >
           Pemasukan
@@ -109,7 +109,7 @@ export default function TransactionForm({ onAdd, onClose }) {
 
       <div className="space-y-3">
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600">
+          <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
             Nominal (Rp)
           </label>
           <input
@@ -125,7 +125,7 @@ export default function TransactionForm({ onAdd, onClose }) {
         </div>
 
         <div ref={categoryRef} className="relative">
-          <label className="mb-1.5 block text-xs font-medium text-slate-600">
+          <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
             Kategori
           </label>
 
@@ -133,11 +133,11 @@ export default function TransactionForm({ onAdd, onClose }) {
           <button
             type="button"
             onClick={() => setIsCategoryOpen((prev) => !prev)}
-            className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-800 shadow-sm transition hover:border-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 sm:text-sm"
+            className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-300 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-base text-slate-800 dark:text-slate-100 shadow-sm transition hover:border-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 sm:text-sm"
           >
             <span>{category}</span>
             <svg
-              className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${
+              className={`h-4 w-4 text-slate-500 dark:text-slate-400 transition-transform duration-200 ${
                 isCategoryOpen ? "rotate-180" : ""
               }`}
               fill="none"
@@ -151,7 +151,7 @@ export default function TransactionForm({ onAdd, onClose }) {
 
           {/* Dropdown terbuka */}
           {isCategoryOpen && (
-            <ul className="absolute z-30 mt-1.5 max-h-[150px] w-full overflow-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+            <ul className="absolute z-30 mt-1.5 max-h-[150px] w-full overflow-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-lg">
               {CATEGORIES[type].map((cat) => (
                 <li
                   key={cat}
@@ -162,7 +162,7 @@ export default function TransactionForm({ onAdd, onClose }) {
                   className={`flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-sm transition ${
                     category === cat
                       ? "bg-slate-900 font-medium text-white"
-                      : "text-slate-700 hover:bg-slate-100"
+                      : "text-slate-700 dark:text-slate-200 hover:bg-slate-100"
                   }`}
                 >
                   <span>{cat}</span>
@@ -179,14 +179,14 @@ export default function TransactionForm({ onAdd, onClose }) {
         {/* 👈 DIUBAH 4: blok Tanggal dikeluarkan dari categoryRef agar jaraknya rapi */}
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-600">
+          <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
             Tanggal
           </label>
           <DatePicker value={date} onChange={setDate} />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600">
+          <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
             Catatan (opsional)
           </label>
           <input

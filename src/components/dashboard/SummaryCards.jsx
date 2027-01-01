@@ -17,22 +17,22 @@ export default function SummaryCards({ transactions }) {
       label: 'Sisa Saldo',
       value: balance,
       icon: Wallet,
-      color: balance >= 0 ? 'text-slate-900' : 'text-rose-600',
-      iconBg: 'bg-slate-100 text-slate-700',
+      color: balance >= 0 ? 'text-slate-900 dark:text-slate-100' : 'text-rose-600 dark:text-rose-400',
+      iconBg: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
     },
     {
       label: 'Total Pemasukan',
       value: totalIncome,
       icon: ArrowDownLeft,
-      color: 'text-emerald-600',
-      iconBg: 'bg-emerald-50 text-emerald-600',
+      color: 'text-emerald-600 dark:text-emerald-400',
+      iconBg: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
     },
     {
       label: 'Total Pengeluaran',
       value: totalExpense,
       icon: ArrowUpRight,
-      color: 'text-rose-600',
-      iconBg: 'bg-rose-50 text-rose-600',
+      color: 'text-rose-600 dark:text-rose-400',
+      iconBg: 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400',
     },
   ]
 
@@ -43,10 +43,10 @@ export default function SummaryCards({ transactions }) {
         return (
           <div
             key={card.label}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-500">
+              <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
                 {card.label}
               </span>
               <div className={`rounded-xl p-2 ${card.iconBg}`}>

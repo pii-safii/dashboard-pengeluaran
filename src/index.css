@@ -1,7 +1,59 @@
 @import "tailwindcss";
 
+/* Aktifkan variant dark: berdasarkan atribut data-theme="dark" pada <html> */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Token warna semantik — mudah ditambah tema baru (mis. [data-theme="ocean"]) */
+:root {
+  --bg-app: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-muted: #f1f5f9;
+  --bg-header: rgba(255, 255, 255, 0.85);
+  --border-default: #e2e8f0;
+  --border-subtle: #f1f5f9;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent-bg: #0f172a;
+  --accent-text: #ffffff;
+  --chart-grid: #e2e8f0;
+  --chart-tick: #64748b;
+}
+
+[data-theme="dark"] {
+  --bg-app: #020617;
+  --bg-surface: #0f172a;
+  --bg-surface-muted: #1e293b;
+  --bg-header: rgba(15, 23, 42, 0.88);
+  --border-default: #1e293b;
+  --border-subtle: #1e293b;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent-bg: #10b981;
+  --accent-text: #022c22;
+  --chart-grid: #1e293b;
+  --chart-tick: #94a3b8;
+}
+
+html,
+body {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
 .recharts-wrapper:focus,
 .recharts-wrapper *:focus,
 .recharts-surface:focus {
   outline: none;
+}
+
+/* Utility sembunyikan scrollbar untuk daftar mobile yang bersih */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
