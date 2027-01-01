@@ -9,6 +9,7 @@ import TransactionForm from './components/transaction/TransactionForm'
 import TransactionList from './components/transaction/TransactionList'
 import ProfilePage from './pages/ProfilePage'
 import SplashScreen from './components/ui/SplashScreen'
+import HomeOverview from './components/dashboard/HomeOverview'
 
 const TOKEN_KEY = 'dompetku_token'
 const USER_KEY = 'dompetku_user'
@@ -31,6 +32,7 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
+  const [editingTx, setEditingTx] = useState(null)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   // Tab aktif khusus tampilan mobile ('home' | 'chart' | 'history' | 'profile')
   const [mobileTab, setMobileTab] = useState('home')
@@ -47,6 +49,24 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [])
 
+  const openAddForm = useCallback(() => {
+    setEditingTx(null)
+    setIsFormOpen(true)
+  }, [])
+
+  const openEditForm = useCallback((tx) => {
+    setEditingTx(tx)
+    setIsFormOpen(true)
+  }, [])
+  const openQuickForm = useCallback((preset) => {
+    setEditingTx(preset)
+    setIsFormOpen(true)
+  }, [])
+  const closeForm = useCallback(() => {
+    setIsFormOpen(false)
+    setEditingTx(null)
+  }, [])
+
   const handleLogout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_KEY)
@@ -54,6 +74,7 @@ export default function App() {
     setUser(null)
     setTransactions([])
     setIsFormOpen(false)
+    setEditingTx(null)
     setIsProfileOpen(false)
     setMobileTab('home')
     setError(null)
@@ -121,7 +142,7 @@ export default function App() {
   // Tutup popup dengan Escape & kunci scroll belakang
   useEffect(() => {
     function handleKeyDown(e) {
-      if (e.key === 'Escape') setIsFormOpen(false)
+      if (e.key === 'Escape') closeForm()
     }
     if (isFormOpen) {
       window.addEventListener('keydown', handleKeyDown)
@@ -131,7 +152,7 @@ export default function App() {
       window.removeEventListener('keydown', handleKeyDown)
       document.body.style.overflow = ''
     }
-  }, [isFormOpen])
+  }, [isFormOpen, closeForm])
 
   async function handleAddTransaction(newTx) {
     try {
@@ -149,7 +170,41 @@ export default function App() {
       }
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Gagal menyimpan transaksi')
-      setTransactions((prev) => [normalizeTx(data), ...prev])
+      setTransactions((prev) =>
+        [normalizeTx(data), ...prev].sort(
+          (a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id)
+        )
+      )
+      setError(null)
+      return true
+    } catch (err) {
+      setError(err.message)
+      return false
+    }
+  }
+
+  async function handleUpdateTransaction(id, updatedTx) {
+    try {
+      const res = await fetch(`/api/transactions/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(updatedTx),
+      })
+      if (res.status === 401) {
+        handleLogout()
+        return false
+      }
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Gagal memperbarui transaksi')
+      const normalized = normalizeTx(data)
+      setTransactions((prev) =>
+        prev
+          .map((t) => (t.id === id ? normalized : t))
+          .sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id))
+      )
       setError(null)
       return true
     } catch (err) {
@@ -195,7 +250,7 @@ export default function App() {
           <Header
             totalCount={transactions.length}
             user={user}
-            onOpenForm={() => setIsFormOpen(true)}
+            onOpenForm={openAddForm}
             onOpenProfile={() => {
               setIsProfileOpen(true)
               setMobileTab('profile')
@@ -231,10 +286,19 @@ export default function App() {
                 {/* Desktop: tampilan web lengkap (semua section tampil bersamaan) */}
                 <div className="hidden space-y-6 md:block">
                   <SummaryCards transactions={transactions} />
-                  <ExpenseChart transactions={transactions} />
+                  <div
+                    className={`transition-opacity duration-500 ease-out ${showSplash ? 'opacity-0' : 'opacity-100'
+                      }`}
+                  >
+                    <ExpenseChart
+                      key={showSplash ? 'charts-waiting' : 'charts-ready'}
+                      transactions={transactions}
+                    />
+                  </div>
                   <TransactionList
                     transactions={transactions}
                     onDelete={handleDeleteTransaction}
+                    onEdit={openEditForm}
                   />
                 </div>
 
@@ -243,9 +307,18 @@ export default function App() {
                   {mobileTab === 'home' && (
                     <>
                       <SummaryCards transactions={transactions} />
-                      <TransactionList
-                        transactions={transactions.slice(0, 5)}
-                        onDelete={handleDeleteTransaction}
+                      <HomeOverview
+                        transactions={transactions}
+                        onQuickAdd={openQuickForm}
+                        onGoChart={() => {
+                          setMobileTab('chart')
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
+                        onGoHistory={() => {
+                          setMobileTab('history')
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
+                        onEdit={openEditForm}
                       />
                     </>
                   )}
@@ -258,6 +331,7 @@ export default function App() {
                     <TransactionList
                       transactions={transactions}
                       onDelete={handleDeleteTransaction}
+                      onEdit={openEditForm}
                     />
                   )}
                 </div>
@@ -275,12 +349,12 @@ export default function App() {
               setIsProfileOpen(tab === 'profile')
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
-            onOpenForm={() => setIsFormOpen(true)}
+            onOpenForm={openAddForm}
           />
 
           {isFormOpen && (
             <div
-              onClick={() => setIsFormOpen(false)}
+              onClick={closeForm}
               className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/35 p-0 backdrop-blur-[2px] sm:items-center sm:p-4 dark:bg-black/60"
             >
               <div
@@ -288,8 +362,14 @@ export default function App() {
                 className="w-full max-w-md overscroll-contain"
               >
                 <TransactionForm
-                  onAdd={handleAddTransaction}
-                  onClose={() => setIsFormOpen(false)}
+                  key={editingTx?.id ? `edit-${editingTx.id}` : `create-${editingTx?.category || 'tx'}`}
+                  initialData={editingTx}
+                  onAdd={
+                    editingTx?.id
+                      ? (payload) => handleUpdateTransaction(editingTx.id, payload)
+                      : handleAddTransaction
+                  }
+                  onClose={closeForm}
                 />
               </div>
             </div>

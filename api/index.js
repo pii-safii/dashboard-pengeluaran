@@ -210,7 +210,8 @@ app.put('/api/auth/password', requireAuth, async (req, res) => {
 app.get('/api/transactions', requireAuth, async (req, res) => {
   try {
     const rows = await sql`
-      select * from transactions
+      select id, type, amount, category, date::text as date, note, created_at, user_id
+      from transactions
       where user_id = ${req.user.id}
       order by date desc, id desc
     `
@@ -226,9 +227,39 @@ app.post('/api/transactions', requireAuth, async (req, res) => {
     const [row] = await sql`
       insert into transactions (type, amount, category, date, note, user_id)
       values (${type}, ${Number(amount)}, ${category}, ${date}, ${note || null}, ${req.user.id})
-      returning *
+      returning id, type, amount, category, date::text as date, note, created_at, user_id
     `
     res.status(201).json(row)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+app.put('/api/transactions/:id', requireAuth, async (req, res) => {
+  try {
+    const { type, amount, category, date, note } = req.body
+    const numAmount = Number(amount)
+
+    if (!['income', 'expense'].includes(type) || !numAmount || numAmount <= 0 || !category || !date) {
+      return res.status(400).json({ error: 'Data transaksi tidak valid' })
+    }
+
+    const [row] = await sql`
+      update transactions
+      set type = ${type},
+          amount = ${numAmount},
+          category = ${category},
+          date = ${date},
+          note = ${note || null}
+      where id = ${req.params.id} and user_id = ${req.user.id}
+      returning id, type, amount, category, date::text as date, note, created_at, user_id
+    `
+
+    if (!row) {
+      return res.status(404).json({ error: 'Transaksi tidak ditemukan' })
+    }
+
+    res.json(row)
   } catch (err) {
     res.status(500).json({ error: err.message })
   }

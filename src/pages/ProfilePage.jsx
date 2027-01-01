@@ -212,7 +212,7 @@ export default function ProfilePage({
             >
               <div className="flex items-center gap-3">
                 <div className="neu-badge flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-blue-700 dark:text-yellow-400">
-                  {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                  {isDark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">

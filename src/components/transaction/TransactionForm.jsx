@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, FileText, PlusCircle, Tag, X } from "lucide-react";
+import { Check, ChevronDown, FileText, Pencil, PlusCircle, Tag, X } from "lucide-react";
 import DatePicker from "../ui/DatePicker";
 
 const CATEGORIES = {
@@ -7,12 +7,22 @@ const CATEGORIES = {
   expense: ["Makan", "Transport", "Belanja", "Tagihan", "Langganan", "Lainnya"],
 };
 
-export default function TransactionForm({ onAdd, onClose }) {
-  const [type, setType] = useState("expense");
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState("Makan");
-  const [date, setDate] = useState(() => new Date().toISOString().split("T")[0]);
-  const [note, setNote] = useState("");
+export default function TransactionForm({ onAdd, onClose, initialData = null }) {
+  const isEdit = Boolean(initialData?.id);
+
+  const [type, setType] = useState(initialData?.type || "expense");
+  const [amount, setAmount] = useState(
+    initialData?.amount ? String(initialData.amount) : ""
+  );
+  const [category, setCategory] = useState(
+    initialData?.category || CATEGORIES[initialData?.type || "expense"][0]
+  );
+  const [date, setDate] = useState(
+    initialData?.date
+      ? String(initialData.date).slice(0, 10)
+      : new Date().toISOString().split("T")[0]
+  );
+  const [note, setNote] = useState(initialData?.note || "");
   const [submitting, setSubmitting] = useState(false);
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const categoryRef = useRef(null);
@@ -29,7 +39,9 @@ export default function TransactionForm({ onAdd, onClose }) {
 
   function handleTypeChange(newType) {
     setType(newType);
-    setCategory(CATEGORIES[newType][0]);
+    if (!CATEGORIES[newType].includes(category)) {
+      setCategory(CATEGORIES[newType][0]);
+    }
     setIsCategoryOpen(false);
   }
 
@@ -55,8 +67,10 @@ export default function TransactionForm({ onAdd, onClose }) {
     setSubmitting(false);
 
     if (ok) {
-      setAmount("");
-      setNote("");
+      if (!isEdit) {
+        setAmount("");
+        setNote("");
+      }
       onClose?.();
     }
   }
@@ -73,10 +87,12 @@ export default function TransactionForm({ onAdd, onClose }) {
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-            Tambah Transaksi
+            {isEdit ? "Edit Transaksi" : "Tambah Transaksi"}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Catat pemasukan atau pengeluaranmu
+            {isEdit
+              ? "Perbarui rincian transaksi yang tersimpan"
+              : "Catat pemasukan atau pengeluaranmu"}
           </p>
         </div>
         {onClose && (
@@ -84,7 +100,7 @@ export default function TransactionForm({ onAdd, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="neu-badge flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:text-blue-700 active:scale-95 dark:text-slate-300 dark:hover:text-blue-400"
+            className="neu-badge flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:text-blue-700 active:scale-95 sm:h-9 sm:w-9 dark:text-slate-300 dark:hover:text-blue-400"
           >
             <X className="h-4 w-4" />
           </button>
@@ -96,20 +112,22 @@ export default function TransactionForm({ onAdd, onClose }) {
         <button
           type="button"
           onClick={() => handleTypeChange("expense")}
-          className={`rounded-full py-2 text-xs font-semibold transition sm:text-sm ${type === "expense"
+          className={`min-h-[40px] rounded-full py-2.5 text-xs font-semibold transition-colors sm:min-h-0 sm:py-2 sm:text-sm ${
+            type === "expense"
               ? "bg-rose-600 text-white shadow-md shadow-rose-600/30"
-              : "text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
-            }`}
+              : "text-slate-600 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
+          }`}
         >
           Pengeluaran
         </button>
         <button
           type="button"
           onClick={() => handleTypeChange("income")}
-          className={`rounded-full py-2 text-xs font-semibold transition sm:text-sm ${type === "income"
+          className={`min-h-[40px] rounded-full py-2.5 text-xs font-semibold transition-colors sm:min-h-0 sm:py-2 sm:text-sm ${
+            type === "income"
               ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
-              : "text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400"
-            }`}
+              : "text-slate-600 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400"
+          }`}
         >
           Pemasukan
         </button>
@@ -133,7 +151,7 @@ export default function TransactionForm({ onAdd, onClose }) {
               value={amount ? Number(amount).toLocaleString("id-ID") : ""}
               onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
               onFocus={handleInputFocus}
-              className="w-full bg-transparent text-base font-bold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-slate-500 sm:text-sm"
+              className="tabular-nums w-full bg-transparent text-base font-bold text-slate-900 placeholder:font-normal placeholder:text-slate-500 focus:outline-none dark:text-white dark:placeholder:text-slate-400 sm:text-sm"
             />
           </div>
         </div>
@@ -146,15 +164,16 @@ export default function TransactionForm({ onAdd, onClose }) {
           <button
             type="button"
             onClick={() => setIsCategoryOpen((prev) => !prev)}
-            className="neu-inset flex w-full cursor-pointer items-center justify-between rounded-full px-5 py-3 text-sm font-medium text-slate-800 transition focus:outline-none focus:ring-2 focus:ring-blue-500/40 dark:text-slate-100"
+            className="neu-inset flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-full px-5 py-3 text-sm font-medium text-slate-800 transition focus:outline-none focus:ring-2 focus:ring-blue-500/40 dark:text-slate-100"
           >
             <span className="flex items-center gap-2.5">
               <Tag className="h-4 w-4 text-blue-700/75 dark:text-blue-400/80" />
               {category}
             </span>
             <ChevronDown
-              className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${isCategoryOpen ? "rotate-180" : ""
-                }`}
+              className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${
+                isCategoryOpen ? "rotate-180" : ""
+              }`}
             />
           </button>
 
@@ -169,10 +188,11 @@ export default function TransactionForm({ onAdd, onClose }) {
                       setCategory(cat);
                       setIsCategoryOpen(false);
                     }}
-                    className={`flex cursor-pointer items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition ${isSelected
-                        ? "neu-btn-primary font-semibold text-white"
+                    className={`flex min-h-[40px] cursor-pointer items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
+                      isSelected
+                        ? "neu-btn-primary font-semibold !text-white"
                         : "text-slate-700 hover:bg-blue-50/70 dark:text-slate-200 dark:hover:bg-slate-800/70"
-                      }`}
+                    }`}
                   >
                     <span>{cat}</span>
                     {isSelected && <Check className="h-4 w-4" strokeWidth={2.5} />}
@@ -194,17 +214,24 @@ export default function TransactionForm({ onAdd, onClose }) {
         {/* Catatan (opsional) */}
         <div>
           <label className="mb-1.5 block px-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            Catatan <span className="font-normal text-slate-400">(opsional)</span>
+            Catatan{" "}
+            <span className="font-normal text-slate-500 dark:text-slate-400">
+              (opsional)
+            </span>
           </label>
           <div className="neu-inset flex items-center gap-2.5 rounded-full px-5 py-3 transition focus-within:ring-2 focus-within:ring-blue-500/40">
             <FileText className="h-4 w-4 shrink-0 text-blue-700/75 dark:text-blue-400/80" />
             <input
               type="text"
-              placeholder="Contoh: Nasi padang siang"
+              placeholder={
+                type === "income"
+                  ? "Contoh: Gaji bulanan"
+                  : "Contoh: Nasi padang siang"
+              }
               value={note}
               onChange={(e) => setNote(e.target.value)}
               onFocus={handleInputFocus}
-              className="w-full bg-transparent text-base text-slate-800 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 sm:text-sm"
+              className="w-full bg-transparent text-base text-slate-800 placeholder:text-slate-500 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-400 sm:text-sm"
             />
           </div>
         </div>
@@ -213,10 +240,14 @@ export default function TransactionForm({ onAdd, onClose }) {
         <button
           type="submit"
           disabled={submitting}
-          className="neu-btn-primary mt-2 flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold tracking-wide text-white transition active:scale-[0.98] disabled:opacity-65"
+          className="neu-btn-primary mt-2 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold tracking-wide text-white transition active:scale-[0.98] disabled:opacity-65"
         >
-          <PlusCircle className="h-4 w-4" />
-          {submitting ? "Menyimpan..." : "Simpan Transaksi"}
+          {isEdit ? <Pencil className="h-4 w-4" /> : <PlusCircle className="h-4 w-4" />}
+          {submitting
+            ? "Menyimpan..."
+            : isEdit
+              ? "Simpan Perubahan"
+              : "Simpan Transaksi"}
         </button>
       </div>
     </form>

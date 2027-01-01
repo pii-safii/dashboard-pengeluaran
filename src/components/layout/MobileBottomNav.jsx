@@ -125,7 +125,7 @@ export default function MobileBottomNav({
         </div>
 
         {/* Home indicator bar tipis */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-1.5 mx-auto h-1 w-24 rounded-full bg-slate-200 dark:bg-slate-700" />
+        {/* <div className="pointer-events-none absolute inset-x-0 bottom-1.5 mx-auto h-1 w-24 rounded-full bg-slate-200 dark:bg-slate-700" /> */}
       </nav>
     </div>
   )

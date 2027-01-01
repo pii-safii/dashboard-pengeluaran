@@ -94,13 +94,11 @@ body {
 .neu-btn-primary:hover {
   background: linear-gradient(135deg, #3b82f6 0%, #2563eb 60%, #1d4ed8 100%);
 }
-
 .recharts-wrapper:focus,
 .recharts-wrapper *:focus,
 .recharts-surface:focus {
   outline: none;
 }
-
 .scrollbar-none {
   -ms-overflow-style: none;
   scrollbar-width: none;
