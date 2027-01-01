@@ -17,7 +17,7 @@ export default function Header({
   })
 
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/85 backdrop-blur-md transition-colors dark:border-slate-800 dark:bg-slate-900/85">
+    <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur-md transition-colors dark:border-slate-800 dark:bg-slate-900/85">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:py-3.5">
         {/* Brand */}
         <div className="flex min-w-0 items-center gap-3">
